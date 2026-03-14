@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# PyTorch models
+*.pt
+*.pth
+
+# Editor
+.vscode/
+
+# Ignore local secret files
+123.txt

@@ -1,0 +1,6 @@
+Detected text: 서울 | Confidence: 0.7982
+Detected text: 평 양 | Confidence: 0.9973
+Detected text: Seoul | Confidence: 0.8118
+Detected text: Pyeongyang | Confidence: 0.9472
+Detected text: 56Km | Confidence: 0.3508
+Detected text: 2O5Km | Confidence: 0.8178

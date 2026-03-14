@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Image to Story</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #0f0f1a 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #a8c0ff 0%, #3f2b96 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .story-text {
+            font-family: 'Playfair Display', serif;
+            line-height: 1.8;
+            letter-spacing: 0.5px;
+        }
+
+        .upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #a8c0ff;
+            background: rgba(168, 192, 255, 0.05);
+            transform: scale(1.02);
+        }
+
+        .mood-tag {
+            background: linear-gradient(135deg, rgba(168, 192, 255, 0.2) 0%, rgba(63, 43, 150, 0.2) 100%);
+            border: 1px solid rgba(168, 192, 255, 0.3);
+            text-shadow: 0 0 10px rgba(168, 192, 255, 0.5);
+            box-shadow: 0 0 15px rgba(168, 192, 255, 0.1);
+            animation: pulse-glow 3s infinite alternate;
+        }
+
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 15px rgba(168, 192, 255, 0.1); }
+            100% { box-shadow: 0 0 25px rgba(168, 192, 255, 0.3); }
+        }
+
+        /* Spinner container and inner ring setup */
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-radius: 50%;
+            border-top-color: #a8c0ff;
+            animation: spin 1s ease-in-out infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.8s ease-out forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .blob {
+            position: absolute;
+            filter: blur(80px);
+            z-index: -1;
+            opacity: 0.5;
+            animation: float 10s infinite ease-in-out alternate;
+        }
+        
+        .blob-1 {
+            width: 400px;
+            height: 400px;
+            background: rgba(168, 192, 255, 0.15);
+            top: -100px;
+            left: -100px;
+        }
+        
+        .blob-2 {
+            width: 500px;
+            height: 500px;
+            background: rgba(63, 43, 150, 0.15);
+            bottom: -200px;
+            right: -100px;
+            animation-delay: -5s;
+        }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(30px, 50px) scale(1.1); }
+        }
+    </style>
+</head>
+<body class="relative">
+    <div class="blob blob-1 rounded-full"></div>
+    <div class="blob blob-2 rounded-full"></div>
+
+    <div class="container mx-auto px-6 py-12 max-w-6xl relative z-10">
+        <header class="text-center mb-16 fade-in" style="animation-delay: 0.1s;">
+            <h1 class="text-5xl md:text-7xl font-extrabold mb-4 tracking-tight"><span class="gradient-text">Image</span> to Story</h1>
+            <p class="text-lg md:text-xl text-gray-400 font-light max-w-2xl mx-auto">Upload an image and let AI craft a beautiful storyline capturing its essence and mood.</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+            <!-- Left: Upload Section -->
+            <div class="glass-panel p-8 rounded-3xl fade-in flex flex-col items-center justify-center min-h-[500px]" style="animation-delay: 0.2s;">
+                <input type="file" id="imageInput" class="hidden" accept="image/*">
+                
+                <div id="uploadArea" class="upload-area w-full flex-1 flex flex-col items-center justify-center rounded-2xl cursor-pointer p-8">
+                    <div id="uploadPrompt" class="flex flex-col items-center justify-center text-center">
+                        <svg class="w-16 h-16 text-gray-400 mb-6 group-hover:text-blue-300 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                        <h3 class="text-2xl font-semibold mb-2 text-gray-200">Drag & Drop Image</h3>
+                        <p class="text-gray-500">or click to browse your files</p>
+                    </div>
+                    <img id="previewImage" class="absolute inset-0 w-full h-full object-cover hidden rounded-2xl pointer-events-none" />
+                </div>
+                
+                <button id="generateBtn" class="mt-8 w-full py-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white font-semibold text-lg transition-all transform hover:scale-[1.02] shadow-lg hidden">
+                    Reveal the Story
+                </button>
+            </div>
+
+            <!-- Right: Result Section -->
+            <div id="resultSection" class="glass-panel p-8 md:p-12 rounded-3xl min-h-[500px] flex flex-col fade-in transition-opacity duration-500 opacity-0" style="display: none;">
+                
+                <!-- Loading State -->
+                <div id="loadingState" class="flex-1 flex flex-col items-center justify-center w-full h-full min-h-[400px]">
+                    <div class="spinner mb-6"></div>
+                    <p class="text-xl text-blue-300 animate-pulse font-light uppercase tracking-[0.2em] text-center w-full">Analyzing moments...</p>
+                </div>
+
+                <!-- Content State -->
+                <div id="contentState" class="flex-1 flex-col hidden h-full justify-between">
+                    <div>
+                        <div class="mb-8 fade-in" style="animation-delay: 0.1s;">
+                            <h4 class="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4">Atmosphere</h4>
+                            <div id="moodContainer" class="flex flex-wrap gap-3">
+                                <!-- Tags will be injected here -->
+                            </div>
+                        </div>
+
+                        <div class="flex-1 fade-in" style="animation-delay: 0.2s;">
+                            <h4 class="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4">The Story</h4>
+                            <p id="storyline" class="story-text text-2xl md:text-3xl text-gray-200 indent-8 font-light">
+                                <!-- Story will be injected here -->
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-12 pt-6 border-t border-gray-700/50 fade-in" style="animation-delay: 0.4s;">
+                        <p class="text-xs text-gray-500 uppercase tracking-widest mb-1">Raw Vision Caption</p>
+                        <p id="caption" class="text-sm font-light text-gray-400 italic">
+                            <!-- Caption will be injected here -->
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const imageInput = document.getElementById('imageInput');
+        const uploadArea = document.getElementById('uploadArea');
+        const uploadPrompt = document.getElementById('uploadPrompt');
+        const previewImage = document.getElementById('previewImage');
+        const generateBtn = document.getElementById('generateBtn');
+        
+        const resultSection = document.getElementById('resultSection');
+        const loadingState = document.getElementById('loadingState');
+        const contentState = document.getElementById('contentState');
+        
+        const moodContainer = document.getElementById('moodContainer');
+        const storyline = document.getElementById('storyline');
+        const caption = document.getElementById('caption');
+        
+        let selectedFile = null;
+
+        uploadArea.addEventListener('click', () => imageInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        imageInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('Please upload an image file.');
+                return;
+            }
+            selectedFile = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewImage.classList.remove('hidden');
+                uploadPrompt.classList.add('hidden');
+                generateBtn.classList.remove('hidden');
+                uploadArea.classList.add('border-none');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        generateBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            // UI transitions
+            resultSection.style.display = 'block'; // Make it part of layout
+            
+            // Allow display change to render
+            requestAnimationFrame(() => {
+                resultSection.classList.add('opacity-100');
+                
+                contentState.classList.add('hidden');
+                contentState.classList.remove('flex');
+                
+                loadingState.classList.remove('hidden');
+                loadingState.style.display = 'flex'; // Ensure it's flex and centered
+            });
+            
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = 'Crafting Story...';
+            generateBtn.classList.add('opacity-50');
+
+            const formData = new FormData();
+            formData.append('image', selectedFile);
+
+            try {
+                const response = await fetch('/api/image-to-story', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server responded with HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                // Populate data
+                const moods = data.mood.split(',').map(m => m.trim());
+                moodContainer.innerHTML = '';
+                moods.forEach(mood => {
+                    const el = document.createElement('span');
+                    el.className = 'mood-tag px-5 py-2 rounded-full text-sm font-semibold tracking-wide text-blue-100';
+                    el.textContent = mood;
+                    moodContainer.appendChild(el);
+                });
+                
+                storyline.textContent = data.storyline;
+                caption.textContent = `"${data.caption}"`;
+
+                // Switch states
+                setTimeout(() => {
+                    loadingState.style.display = 'none';
+                    loadingState.classList.add('hidden');
+                    
+                    contentState.classList.remove('hidden');
+                    contentState.classList.add('flex', 'fade-in');
+                }, 500);
+
+            } catch (error) {
+                console.error(error);
+                alert('Error generating story: ' + error.message);
+                resultSection.style.display = 'none';
+                resultSection.classList.remove('opacity-100');
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = 'Reveal the Story';
+                generateBtn.classList.remove('opacity-50');
+            }
+        });
+    </script>
+</body>
+</html>
